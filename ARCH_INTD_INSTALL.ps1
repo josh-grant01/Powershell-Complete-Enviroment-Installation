@@ -32,7 +32,7 @@ $global:Nprograms = @(
     @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; RequiresRestart = $false},
     
     # ========================================================== Autodesk Latest Version Full Package ===================================================================
-    @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; RequiresRestart = $false},
+    @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; ExePath = 'C:\Program Files\Autodesk\Revit *\Revit.exe'; RequiresRestart = $false},
     #@{Name = "Revit"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode --ui_mode basic -o -W"; RequiresRestart = $false},
     
     #SketchUp Full Latest Version
@@ -140,8 +140,9 @@ class AppInstallation {
     }
 
     # Installer
-    [void]Installer([string]$name, [string]$loc, [string]$para) {
-        $timeout = 120
+    [void]Installer([string]$name, [string]$loc, [string]$para, [string]$expectedExe) {
+        $timeamount = 120
+        $exitCode = 0
         $this.Logs("Installer started for $name ($loc $para)")
         $verified = $this.Verifier()
 
@@ -150,28 +151,29 @@ class AppInstallation {
                 $this.Logs("Running Nvidia App installer with elevated privileges.")
                 $process = Start-Process -FilePath $loc -ArgumentList $para -Wait -PassThru -ErrorAction Stop
             }
-            elseif ($loc -contains *.bat) {
+            elseif ($loc -like "*.bat") {
                 $this.Logs("Running batch installer for $name.")
                 $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$loc`"" -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
             }
-            elseif ($name -eq ("Revit" -or "Acad")) {
+            elseif ($name -eq "Revit" -or $name -eq "Acad") {
                 $helpers = 'AdskAccessService','AdskAccessServiceHost','AdskAccessCore','AdskAccessUIHost','AdskIdentityManager',
-                           'AdSSO','AdskLicensingService','cer_service','GenuineService','FlowDesktopClient','Autodesk_AM_Service',
+                           'AdSSO','AdskLicensingService','cer_service','GenuineService','FlowDesktopClient','Autodesk_AM_Static_Service',
                            'RevitAccelerator'
                 $launchTime = Get-Date
-                $launchParams = -FilePath $loc -ArgumentList $para
+                $launchParams = @{FilePath = $loc; ArgumentList = $para; WorkingDirectory = (Split-Path -Path $loc -Parent)}
                 $job = Start-Job -ScriptBlock {param($p) Start-Process @p -Wait -PassThru} -ArgumentList $launchParams
                 $active = $null
                 $quiet = 0
+                $deadline = (Get-Date).AddMinutes($this.timeamount)
 
-                while ($quiet -lt 4 -and (Get-Date) -let $deadline) {
+                while ($quiet -lt 4 -and (Get-Date) -lt $deadline) {
                     Start-Sleep -Seconds 15
                     $active = Get-CimInstance Win32_Process | Where-Object {
                         $_.CreationDate -gt $launchTime -and
                         ($_.Name -replace '\.exe$') -notin $helpers -and
                         ($_.ExecutablePath -match 'Autodesk|ODIS' -or
                         $_.CommandLine -match 'Collection\.xml' -or
-                        ($_.Name -eq 'misexec.exe' -and $_.CommandLine -nomatch '/V'))
+                        ($_.Name -eq 'msiexec.exe' -and $_.CommandLine -notmatch '/V'))
                     }
                     if ((Test-Path $expectedExe) -and -not $active) {$quiet++} else {$quiet = 0}
                 }
@@ -181,6 +183,7 @@ class AppInstallation {
                     if ($exitCode -notin 0,3010) {throw "Autodesk exit code $exitCode"}
                 }
                 Remove-Job $job -Force -Verbose
+                $process = [pscustomobject]@{ExitCode = $exitCode}
             }
             <#elseif ($name -eq "Revit" -or $name -eq "Acad") {
                 $this.Logs("Running Autodesk installer with elevated privileges and no wait command.")
