@@ -25,25 +25,25 @@ if (-not $IsAdmin) {
 # --- End self-elevation block ---
 
 $global:Nprograms = @(
-    @{Name = "Nvidia App"; Loc = "\\ucsarch\apps`$\Drivers\InsNVApp.bat"; Para = "-Verbose -Edition Enterprise -Force"; RequiresRestart = $false},
-    @{Name = "Nvidia Driver"; Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk"; Para = "-n -passive -nosplash -nofinish -noeula"; RequiresRestart = $false},
+    @{Name = "Nvidia App"; Loc = "\\ucsarch\apps`$\Drivers\InsNVApp.bat"; Para = "-Verbose -Edition Enterprise -Force"; ExePath = ''; RequiresRestart = $false},
+    @{Name = "Nvidia Driver"; Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk"; Para = "-n -passive -nosplash -nofinish -noeula"; ExePath = ''; RequiresRestart = $false},
     
     #Adobe CC Latest Version Full Package
-    @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; RequiresRestart = $false},
+    @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; ExePath = 'C:\Program Files\Adobe\Adobe Creative Cloud\ACC\Creative Cloud.exe'; RequiresRestart = $false},
     
     # ========================================================== Autodesk Latest Version Full Package ===================================================================
     @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; ExePath = 'C:\Program Files\Autodesk\Revit *\Revit.exe'; RequiresRestart = $false},
     #@{Name = "Revit"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode --ui_mode basic -o -W"; RequiresRestart = $false},
     
     #SketchUp Full Latest Version
-    @{Name = "SketchUp"; Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk"; Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer"; RequiresRestart = $false},
-    @{Name = "SketchUp License"; Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat"; Para = ""; RequiresRestart = $false},
+    @{Name = "SketchUp"; Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk"; Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer"; ExePath = 'C:\Program Files\SketchUp\SketchUp *\SketchUp\SketchUp.exe'; RequiresRestart = $false},
+    @{Name = "SketchUp License"; Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat"; Para = ""; ExePath = ''; RequiresRestart = $false},
     
     #Lumion Student Latest Version
-    @{Name = "Lumion"; Loc = "\\ucsarch\apps`$\Lumion\Lumion.lnk"; Para = "--silent --silentautoexit"; RequiresRestart = $false},
+    @{Name = "Lumion"; Loc = "\\ucsarch\apps`$\Lumion\Lumion.lnk"; Para = "--silent --silentautoexit"; ExePath = 'C:\Program Files\Lumion *\Lumion.exe'; RequiresRestart = $false},
     
     #Lumion Plugin for Revit Latest Version
-    @{Name = "Lumion Plugin for Revit 2027"; Loc = "\\ucsarch\apps`$\Lumion\Revit_LiveSync_Plugin_Installation.bat"; Para = ""; RequiresRestart = $false}
+    @{Name = "Lumion Plugin for Revit 2027"; Loc = "\\ucsarch\apps`$\Lumion\Revit_LiveSync_Plugin_Installation.bat"; Para = ""; ExePath = ''; RequiresRestart = $false}
 )
 $global:Pprograms = {Name = "Prusa Software" Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe" Para = "" RequiresRestart = $false}
 
@@ -131,7 +131,7 @@ class AppInstallation {
         else {
             $progdataPath = Join-Path $env:ProgramData $this.AppName
             Write-Host "Found existing data for $($this.AppName) in ProgramData:"
-            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs; $this.InstallerExe)
+            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs, $this.InstallerExe)
         }
     }
 
