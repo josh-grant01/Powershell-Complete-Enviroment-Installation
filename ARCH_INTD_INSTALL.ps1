@@ -2,7 +2,7 @@
 
     Made by: Josh Grant
     Created on: 08/30/26
-    Modified on: 11/13/26
+    Modified on: 11/28/26
 
     Architecture x64
     OS: Windows 11 26H2
@@ -161,14 +161,21 @@ class AppInstallation {
                 $this.Logs("Running Autodesk installer for $name with elevated privileges and wait command.")
                 $helpers = 'AdskAccessService','AdskAccessServiceHost','AdskAccessCore','AdskAccessUIHost','AdskIdentityManager',
                            'AdSSO','AdskLicensingService','cer_service','GenuineService','FlowDesktopClient','Autodesk_AM_Static_Service',
-                           'RevitAccelerator'
+                           'RevitAccelerator','Autodesk_AM_Service','FileSystemMonitor.WindowsService','DesktopConnector.Applications.Tray'
+                $stray = Get-CimInstance Win32_Process | Where-Object {
+                    $_.Name -in 'Installer.exe','install_manager.exe','DownloadManager.exe' -and
+                    $_.ExecutablePath -match 'Autodesk|ODIS'
+                }
+                if ($stray) {throw "Autodesk installer already running (PID $($stray.ProcessId -join ', ')). Not starting a second one."}
                 $launchTime = Get-Date
                 $launchParams = @{FilePath = $loc; ArgumentList = $para; WorkingDirectory = (Split-Path -Path $loc -Parent)}
                 $job = Start-Job -ScriptBlock {param($p) Start-Process @p -Wait -PassThru} -ArgumentList $launchParams
                 $active = $null
                 $quiet = 0
                 $deadline = (Get-Date).AddMinutes($timeamount)
+                $totalSec = $timeamount * 60
 
+                Write-Progress -Activity "Installing $name" -Status "Starting..." -PercentComplete 0
                 while ($quiet -lt 4 -and (Get-Date) -lt $deadline) {
                     Start-Sleep -Seconds 15
                     $active = Get-CimInstance Win32_Process | Where-Object {
@@ -179,7 +186,13 @@ class AppInstallation {
                         ($_.Name -eq 'msiexec.exe' -and $_.CommandLine -notmatch '/V'))
                     }
                     if ((Test-Path $expectedExe) -and -not $active) {$quiet++} else {$quiet = 0}
+                    $elapsed = ((Get-Date) - $launchTime).TotalSeconds
+                    $left = [timespan]::FromSeconds([math]::Max(0, $totalSec - $elapsed))
+                    Write-Progress -Activity "Installing $name" `
+                        -Status ("Time left {0:hh\:mm\:ss} | quiet checks $quiet/4" -f $left) `
+                        -PercentComplete ([math]::Min(100, [math]::Max(0, 100 * $elapsed / $totalSec)))
                 }
+                Write-Progress -Activity "Installing $name" -Completed
                 if ($quiet -lt 4) {throw "Autodesk install not finished at timeout.  Still running: $($active.Name -join ', ')"}
                 if ($job.State -eq 'Completed') {
                     $exitCode = (Reveice-Job $job).ExitCode
@@ -221,6 +234,7 @@ class AppInstallation {
             $this.ReturnResult('InstallSuccess')
         }
         catch {
+            Write-Progress -Activity "Installing $name" -Completed
             $this.Logs("ERROR installing $name : $($_.Exception.Message)")
             $this.ReturnResult('InstallFailed')
             throw
@@ -251,6 +265,16 @@ class AppInstallation {
         }
         Write-Host $message
         $this.Logs($message)
+    }
+
+    # Progress Bar
+    [void]ProgressBar([string]$activity) {
+        $start = (Get-Date)
+        $lastLog = $start
+        Write-Progress -Activity "Installing $activty" `
+        -PercentComplete ([math]::Min(100, 100 * ((Get-Date) - $start).TotalSeconds / ($this.timeamount * 60)))
+
+        Write-Progress -Activity "Installing $activity" -Completed
     }
 }
 
