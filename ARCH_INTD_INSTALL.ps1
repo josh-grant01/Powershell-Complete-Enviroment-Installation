@@ -25,18 +25,19 @@ if (-not $IsAdmin) {
 # --- End self-elevation block ---
 
 $global:Nprograms = @(
-    @{Name = "Nvidia App"; Loc = "\\ucsarch\apps`$\Drivers\InsNVApp.bat"; Para = "-Verbose -Edition Enterprise -Force -UseBasicParsing"; RequiresRestart = $false},
+    @{Name = "Nvidia App"; Loc = "\\ucsarch\apps`$\Drivers\InsNVApp.bat"; Para = "-Verbose -Edition Enterprise -Force"; RequiresRestart = $false},
     @{Name = "Nvidia Driver"; Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk"; Para = "-n -passive -nosplash -nofinish -noeula"; RequiresRestart = $false},
     
     #Adobe CC Latest Version Full Package
     @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; RequiresRestart = $false},
     
     # ========================================================== Autodesk Latest Version Full Package ===================================================================
-    # @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; RequiresRestart = $true},
-    @{Name = "Revit"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode --ui_mode basic -o -W"; RequiresRestart = $true},
+    @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; RequiresRestart = $false},
+    #@{Name = "Revit"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode --ui_mode basic -o -W"; RequiresRestart = $false},
     
     #SketchUp Full Latest Version
     @{Name = "SketchUp"; Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk"; Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer"; RequiresRestart = $false},
+    @{Name = "SketchUp License"; Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat"; Para = ""; RequiresRestart = $false},
     
     #Lumion Student Latest Version
     @{Name = "Lumion"; Loc = "\\ucsarch\apps`$\Lumion\Lumion.lnk"; Para = "--silent --silentautoexit"; RequiresRestart = $false},
@@ -50,6 +51,7 @@ $global:Wprograms = @(
     @{ID = "Microsoft.Edge"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Google.Chrome"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Mozilla.Firefox"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
+    @{ID = "Paralells.Paralells"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Microsoft.Onedrive"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Notepad++.Notepad++"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Zoom.Zoom"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
@@ -139,23 +141,72 @@ class AppInstallation {
 
     # Installer
     [void]Installer([string]$name, [string]$loc, [string]$para) {
+        $timeout = 120
         $this.Logs("Installer started for $name ($loc $para)")
+        $verified = $this.Verifier()
 
         try {
             if ($name -eq "Nvidia App") {
                 $this.Logs("Running Nvidia App installer with elevated privileges.")
                 $process = Start-Process -FilePath $loc -ArgumentList $para -Wait -PassThru -ErrorAction Stop
             }
-            elseif ($name -eq "Revit") {
-                $this.Logs("Running Autodesk installer with elevated privileges and no wait command.")
-                $process = Start-Process -FilePath $loc -ArgumentList $para -PassThru
-                $null = $process.Handle
-                if (-not $process.WaitForExit(3600)) {
-                    $this.Logs("ERROR: Autodesk installer timed out. Please try again.")
-                    $this.ReturnResult('InstallFailed')
-                    throw "Autodesk install timed out"
-                }
+            elseif ($loc -contains *.bat) {
+                $this.Logs("Running batch installer for $name.")
+                $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$loc`"" -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
             }
+            elseif ($name -eq ("Revit" -or "Acad")) {
+                $helpers = 'AdskAccessService','AdskAccessServiceHost','AdskAccessCore','AdskAccessUIHost','AdskIdentityManager',
+                           'AdSSO','AdskLicensingService','cer_service','GenuineService','FlowDesktopClient','Autodesk_AM_Service',
+                           'RevitAccelerator'
+                $launchTime = Get-Date
+                $launchParams = -FilePath $loc -ArgumentList $para
+                $job = Start-Job -ScriptBlock {param($p) Start-Process @p -Wait -PassThru} -ArgumentList $launchParams
+                $active = $null
+                $quiet = 0
+
+                while ($quiet -lt 4 -and (Get-Date) -let $deadline) {
+                    Start-Sleep -Seconds 15
+                    $active = Get-CimInstance Win32_Process | Where-Object {
+                        $_.CreationDate -gt $launchTime -and
+                        ($_.Name -replace '\.exe$') -notin $helpers -and
+                        ($_.ExecutablePath -match 'Autodesk|ODIS' -or
+                        $_.CommandLine -match 'Collection\.xml' -or
+                        ($_.Name -eq 'misexec.exe' -and $_.CommandLine -nomatch '/V'))
+                    }
+                    if ((Test-Path $expectedExe) -and -not $active) {$quiet++} else {$quiet = 0}
+                }
+                if ($quiet -lt 4) {throw "Autodesk install not finished at timeout.  Still running: $($active.Name -join ', ')"}
+                if ($job.State -eq 'Completed') {
+                    $exitCode = (Reveice-Job $job).ExitCode
+                    if ($exitCode -notin 0,3010) {throw "Autodesk exit code $exitCode"}
+                }
+                Remove-Job $job -Force -Verbose
+            }
+            <#elseif ($name -eq "Revit" -or $name -eq "Acad") {
+                $this.Logs("Running Autodesk installer with elevated privileges, silently.  This installer has a 2 hour timeout period.")
+                $process = Start-Process -FilePath $loc -ArgumentList $para -PassThru -ErrorAction Stop
+                $deadline = (Get-Date).AddMinutes(2)
+                $titleMatch = '*Install*'
+                $proc = $null
+
+                while (-not $proc -and (Get-Date) -lt $deadline) {
+                    $proc = Get-Process |
+                        Where-Object {$_.MainWindowTitle -like $titleMatch} |
+                        Select-Object -First 1
+                    if (-not $proc) {Start-Sleep -Seconds 2}
+                }
+                if (-not $proc) {
+                    throw "No window matching '$titleMatch' appeared within 2 minutes."
+                }
+                $installerPid = $proc.Id
+                Write-Host "Watching $($proc.ProcessName) (PID $installerPid): $($proc.MainWindowTitle)"
+                try {
+                    Wait-Process -Id $installerPid -Timeout 7200 -ErrorAction Stop
+                }
+                catch {
+                    throw "Installer PID $installerPid still running after two and a half hours."
+                }
+            }#>
             else {
                 $this.Logs("Running installer for $name.")
                 $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
@@ -163,6 +214,7 @@ class AppInstallation {
             # $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
             if ($process.ExitCode -eq 3010) {
                 $this.Logs("$name installed successfully (exit code 3010 - restart required).")
+                Write-Host "App: $name installed successfully.  Restart required to continue script."
                 $this.RequiresRestart = $true
             }
             elseif ($process.ExitCode -ne 0) {
@@ -258,10 +310,7 @@ class WingetInstallation {
             else {
                 Write-Host "$app is already installed. Checking for updates..."
                 $this.Logs("App: $app is already installed. Checking for updates.")
-
                 Write-Host ""
-                Write-Host ""
-
                 winget list -e --id $app --upgrade-available -s winget --accept-source-agreements | Out-Null
                 $upgradeCheck = $LASTEXITCODE
                 $this.Logs("Winget upgrade-available check exit code for $app = $upgradeCheck")
@@ -328,9 +377,11 @@ class WingetInstallQueue {
 
     [void]Run() {
         foreach ($app in $this.Apps)  {
-            Write-Host "=== Processing $($app.AppId) ==="
+            Write-Host ""
+            Write-Host ""
+            Write-Host "==================== Processing $($app.AppId) ===================="
             try {
-                Write-Host "In Run Method calling WingetChecker"
+                #Write-Host "In Run Method calling WingetChecker"
                 $app.WingetChecker($app.AppId, $app.IdArgs)
             }
             catch {
@@ -366,7 +417,9 @@ class AppInstallQueue {
 
     [void]Run() {
         foreach ($app in $this.Apps) {
-            Write-Host "=== Processing $($app.AppName) ==="
+        Write-Host ""
+        Write-Host ""    
+        Write-Host "==================== Processing $($app.AppName) ===================="
             try {
                 $app.Checker()
             }
@@ -394,7 +447,7 @@ class AppInstallQueue {
 
         Register-ScheduledTask -TaskName "ResumeAppInstallationQueue" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
         Write-Host "Restart required - restarting in $($this.RestartDelaySeconds) seconds..."
-        shutdown.exe /r /t $this.RestartDelaySeconds /c "Installation requires a restart to continue.  Your computer will restart automatically."
+        shutdown.exe -r -t $this.RestartDelaySeconds /c "Installation requires a restart to continue.  Your computer will restart automatically."
     }
 
     [void]RemoveResumeTask() {
@@ -405,17 +458,17 @@ class AppInstallQueue {
 
 # Does the intial check to see if computer is added to STUDENTI domain
 [bool]$chkdomstat = (Get-WmiObject -Class Win32_ComputerSystem).PartOfDomain
-#if ($chkdomstat -eq $true) {
-    Write-Host "Going to WingetInstallQueue Class"
+if ($chkdomstat -eq $true) {
+    #Write-Host "Going to WingetInstallQueue Class"
     $queue1 = [WingetInstallQueue]::new($Wprograms, $PSCommandPath)
     $queue2 = [AppInstallQueue]::new($Nprograms, $PSCommandPath)
     $queue1.Run()
     $queue2.Run()
-#}
-#else {
+}
+else {
     Write-Host "Please join a SLCC domain first before running this script."
     throw
-#}
+}
 
 <#[string]CompName = (Get-WmiObject -Class Win32_ComputerSystem).Name
 [String]$CompInt = "TB305C01"
