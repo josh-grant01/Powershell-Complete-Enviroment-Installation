@@ -94,14 +94,16 @@ class AppInstallation {
     [string]$AppName
     [string]$InstallerPath
     [string]$InstallerArgs
+    [string]$InstallerExe
     [bool]$RequiresRestart = $false
     [bool]$WasFreshInstall = $false
 
     # Constructor
-    AppInstallation($AppName,$InstallerPath,$InstallerArgs) {
+    AppInstallation($AppName,$InstallerPath,$InstallerArgs,$InstallerExe) {
         $this.AppName = $AppName
         $this.InstallerPath = $InstallerPath
         $this.InstallerArgs = $InstallerArgs
+        $this.InstallerExe = $InstallerExe
     }
 
     # Checker
@@ -129,7 +131,7 @@ class AppInstallation {
         else {
             $progdataPath = Join-Path $env:ProgramData $this.AppName
             Write-Host "Found existing data for $($this.AppName) in ProgramData:"
-            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs)
+            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs; $this.InstallerExe)
         }
     }
 
@@ -356,7 +358,7 @@ class WingetInstallQueue {
     [string]$ScriptPath
 
     WingetInstallQueue([array]$appDefinitions, [string]$ScriptPath) {
-        Write-Host "Going to WingetInstallQueue Method"
+        # Write-Host "Going to WingetInstallQueue Method"
         $this.ScriptPath = $ScriptPath
         $this.Apps = [System.Collections.Generic.List[WingetInstallation]]::new()
 
