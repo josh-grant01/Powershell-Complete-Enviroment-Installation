@@ -183,28 +183,16 @@ class AppInstallation {
                 Remove-Job $job -Force -Verbose
             }
             <#elseif ($name -eq "Revit" -or $name -eq "Acad") {
-                $this.Logs("Running Autodesk installer with elevated privileges, silently.  This installer has a 2 hour timeout period.")
-                $process = Start-Process -FilePath $loc -ArgumentList $para -PassThru -ErrorAction Stop
-                $deadline = (Get-Date).AddMinutes(2)
-                $titleMatch = '*Install*'
-                $proc = $null
-
-                while (-not $proc -and (Get-Date) -lt $deadline) {
-                    $proc = Get-Process |
-                        Where-Object {$_.MainWindowTitle -like $titleMatch} |
-                        Select-Object -First 1
-                    if (-not $proc) {Start-Sleep -Seconds 2}
+                $this.Logs("Running Autodesk installer with elevated privileges and no wait command.")
+		        $process = Start-Process -FilePath $loc -ArgumentList $para -PassThru
+		        $timeout = (Get-Date).AddMinutes($this.timeamount)
+                $total = 7200
+                if ((Get-Date) -lt $timeout) {
+                    $this.Logs("Pausing for $($this.timeamount) to let installer finish.")
+                    Start-Sleep -Seconds ($total)
                 }
-                if (-not $proc) {
-                    throw "No window matching '$titleMatch' appeared within 2 minutes."
-                }
-                $installerPid = $proc.Id
-                Write-Host "Watching $($proc.ProcessName) (PID $installerPid): $($proc.MainWindowTitle)"
-                try {
-                    Wait-Process -Id $installerPid -Timeout 7200 -ErrorAction Stop
-                }
-                catch {
-                    throw "Installer PID $installerPid still running after two and a half hours."
+                else {
+                    throw "Installer did not finish in the amount of time given."
                 }
             }#>
             else {
