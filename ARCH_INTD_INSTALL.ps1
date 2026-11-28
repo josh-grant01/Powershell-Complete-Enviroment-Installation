@@ -51,8 +51,8 @@ $global:Wprograms = @(
     @{ID = "Microsoft.Edge"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Google.Chrome"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Mozilla.Firefox"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Paralells.Paralells"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.Onedrive"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
+    @{ID = "Parallels.Parallels"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
+    @{ID = "Microsoft.OneDrive"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Notepad++.Notepad++"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Zoom.Zoom"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
     @{ID = "Zoom.ZoomOutlookPlugin"; Para = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
@@ -122,11 +122,11 @@ class AppInstallation {
             }
             else {
                 $this.Logs("Matching folder found but no matching executable - treating as not installed.")
-                $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs)
+                $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs, $this.InstallerExe)
             }
         }
         elseif (-not $prog64checker -and -not $prog86checker -and -not $progdatachecker) {
-            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs)
+            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs, $this.InstallerExe)
         }
         else {
             $progdataPath = Join-Path $env:ProgramData $this.AppName
@@ -158,6 +158,7 @@ class AppInstallation {
                 $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$loc`"" -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
             }
             elseif ($name -eq "Revit" -or $name -eq "Acad") {
+                $this.Logs("Running Autodesk installer for $name with elevated privileges and wait command.")
                 $helpers = 'AdskAccessService','AdskAccessServiceHost','AdskAccessCore','AdskAccessUIHost','AdskIdentityManager',
                            'AdSSO','AdskLicensingService','cer_service','GenuineService','FlowDesktopClient','Autodesk_AM_Static_Service',
                            'RevitAccelerator'
@@ -166,7 +167,7 @@ class AppInstallation {
                 $job = Start-Job -ScriptBlock {param($p) Start-Process @p -Wait -PassThru} -ArgumentList $launchParams
                 $active = $null
                 $quiet = 0
-                $deadline = (Get-Date).AddMinutes($this.timeamount)
+                $deadline = (Get-Date).AddMinutes($timeamount)
 
                 while ($quiet -lt 4 -and (Get-Date) -lt $deadline) {
                     Start-Sleep -Seconds 15
@@ -321,6 +322,8 @@ class WingetInstallation {
                 else {
                     Write-Host "$app is already up to date."
                     $this.Logs("App: $app is up to date.")
+                    Write-Host ""
+                    Write-Host ""
                 }
             }
         }
@@ -382,7 +385,10 @@ class WingetInstallQueue {
                 throw
             }
         }
-        Write-Host "All Winget apps installed successfully!"
+        Write-Host ""
+        Write-Host "======================================================="
+        Write-Host "======  All Winget apps installed successfully!  ======"
+        Write-Host "======================================================="
     }
 }
 
@@ -400,7 +406,7 @@ class AppInstallQueue {
         $this.Apps = [System.Collections.Generic.List[AppInstallation]]::new()
 
         foreach ($def in $appDefinitions) {
-            $app = [AppInstallation]::new($def.Name, $def.Loc, $def.Para)
+            $app = [AppInstallation]::new($def.Name, $def.Loc, $def.Para, $def.ExePath)
             if ($def.ContainsKey('RequiresRestart')) {
                 $app.RequiresRestart = [bool]$def.RequiresRestart
             }
@@ -428,7 +434,10 @@ class AppInstallQueue {
             }
         }
         $this.RemoveResumeTask()
-        Write-Host "All apps in the queue completed successfully!"
+        Write-Host ""
+        Write-Host "================================================================="
+        Write-Host "========  All apps in the queue completed successfully!  ========"
+        Write-Host "================================================================="
         pause
     }
 
