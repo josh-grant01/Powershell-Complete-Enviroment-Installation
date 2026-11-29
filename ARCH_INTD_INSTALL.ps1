@@ -26,7 +26,7 @@ if (-not $IsAdmin) {
 
 $global:Nprograms = @(
     @{Name = "Nvidia App"; Loc = "\\ucsarch\apps`$\Drivers\InsNVApp.bat"; Para = "-Verbose -Edition Enterprise -Force"; ExePath = ''; RequiresRestart = $false},
-    @{Name = "Nvidia Driver"; Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk"; Para = "-n -passive -nosplash -nofinish -noeula"; ExePath = ''; RequiresRestart = $false},
+    @{Name = "Nvidia Driver"; Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk"; Para = "-n -passive -nosplash -nofinish -noeula -clean"; ExePath = ''; RequiresRestart = $false},
     
     #Adobe CC Latest Version Full Package
     @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; ExePath = 'C:\Program Files\Adobe\Adobe Creative Cloud\ACC\Creative Cloud.exe'; RequiresRestart = $false},
@@ -45,7 +45,12 @@ $global:Nprograms = @(
     #Lumion Plugin for Revit Latest Version
     @{Name = "Lumion Plugin for Revit 2027"; Loc = "\\ucsarch\apps`$\Lumion\Revit_LiveSync_Plugin_Installation.bat"; Para = ""; ExePath = ''; RequiresRestart = $false}
 )
-$global:Pprograms = {Name = "Prusa Software" Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe" Para = "" RequiresRestart = $false}
+$global:Pprograms = @(
+    @{Name = "Prusa Software"; Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe"; Para = ""; RequiresRestart = $false},
+    @{Name = "Steam"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\Steam\Steam-Install.bat"; Para = ""; ExePath = ""; RequiresRestart = $false},
+    @{Name = ""; Loc = ""; Para = ""; ExePath = ""; RequiresRestart = $false},
+    @{Name = ""; Loc = ""; Para = ""; ExePath = ""; RequiresRestart = $false},
+)
 
 $global:Wprograms = @(
     @{ID = "Microsoft.Edge"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
@@ -152,6 +157,18 @@ class AppInstallation {
             if ($name -eq "Nvidia App") {
                 $this.Logs("Running Nvidia App installer with elevated privileges.")
                 $process = Start-Process -FilePath $loc -ArgumentList $para -Wait -PassThru -Verbose -ErrorAction Stop
+            }
+            elseif ($name -eq "Nvidia Driver") {
+                $gpu = Get-WmiObject Win32_VideoController | Where-Object {$_.Name -like 'NVIDIA *'}
+                $result = $gpu.Name.Substring('NVIDIA 'Length)
+                if ($result -like 'RTX A5000') {
+                    $this.Logs("Running installer for $name.")
+                    $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
+                }
+                else {
+                    $this.Logs("This GPU Model is not an A5000.  Exiting installer with error code 0.")
+                    Write-Host "Machine does not have an A5000 GPU.  Exiting installer.  Starting next installer."
+                }
             }
             elseif ($loc -like "*.bat") {
                 $this.Logs("Running batch installer for $name.")
@@ -482,9 +499,19 @@ class AppInstallQueue {
 
 }
 
+# Checks to see if a NVIDIA GPU is installed and if so what kind it is
+$gpu = Get-WmiObject Win32_VideoController | Where-Object {$_.Name -like 'NVIDIA *'}
+
+
 # Does the intial check to see if computer is added to STUDENTI domain
-[bool]$chkdomstat = (Get-WmiObject -Class Win32_ComputerSystem).PartOfDomain
-if ($chkdomstat -eq $true) {
+[bool]$partOfDomain = (Get-WmiObject -Class Win32_ComputerSystem).PartOfDomain
+if ($partOfDomain) {
+    $domainName = (Get-WmiObject Win32_ComputerSystem).Domain
+    if ($domainName -like 'STUDENT.SLCC.int') {
+        $chkdomstat = $true
+    }
+}
+if ($chkdomstat) {
     #Write-Host "Going to WingetInstallQueue Class"
     $queue1 = [WingetInstallQueue]::new($Wprograms, $PSCommandPath)
     $queue2 = [AppInstallQueue]::new($Nprograms, $PSCommandPath)
@@ -496,18 +523,11 @@ else {
     throw
 }
 
-<#[string]CompName = (Get-WmiObject -Class Win32_ComputerSystem).Name
-[String]$CompInt = "TB305C01"
-[string]$CompInt2 = "TB305C02"
-[array]CompComp = $CompInt, $CompInt2
-
-foreach($comp in $CompComp) {
-    $index = $this.compName.IndexOf($comp)
-    if ($index -ge 0) {
-        $queue3 = [AppInstallQueue]::new($Pprograms, $PSCommandPath)
-        $queue3.Run()
-    }
-    else {
-        $this.Logs("Computer: $CompName does not require Prusa software")
-    }
-}#>
+[string]CompName = (Get-WmiObject -Class Win32_ComputerSystem).Name
+if (compName -like 'LTB305C*') {
+    $queue3 = [AppInstallQueue]::new($Pprograms, $PSCommandPath)
+    $queue3.Run()
+}
+else {
+    Write-Verbose "Computer: $CompName does not require Pruse software"
+}
