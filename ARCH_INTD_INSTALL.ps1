@@ -29,27 +29,27 @@ $global:Nprograms = @(
     @{Name = "Nvidia Driver"; Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk"; Para = "-n -passive -nosplash -nofinish -noeula -clean"; ExePath = ''; RequiresRestart = $false},
     
     #Adobe CC Latest Version Full Package
-    @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; ExePath = 'C:\Program Files\Adobe\Adobe Creative Cloud\ACC\Creative Cloud.exe'; RequiresRestart = $false},
+    @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; ExePath = '$env:ProgramFiles\Adobe\Adobe Creative Cloud\ACC\Creative Cloud.exe'; RequiresRestart = $false},
     
     # ========================================================== Autodesk Latest Version Full Package ===================================================================
-    @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; ExePath = 'C:\Program Files\Autodesk\Revit *\Revit.exe'; RequiresRestart = $false},
+    @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; ExePath = '$env:ProgramFiles\Autodesk\Revit *\Revit.exe'; RequiresRestart = $false},
     #@{Name = "Revit"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode --ui_mode basic -o -W"; RequiresRestart = $false},
     
     #SketchUp Full Latest Version
-    @{Name = "SketchUp"; Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk"; Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer"; ExePath = 'C:\Program Files\SketchUp\SketchUp *\SketchUp\SketchUp.exe'; RequiresRestart = $false},
+    @{Name = "SketchUp"; Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk"; Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer"; ExePath = '$env:ProgramFiles\SketchUp\SketchUp *\SketchUp\SketchUp.exe'; RequiresRestart = $false},
     @{Name = "SketchUp License"; Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat"; Para = ""; ExePath = ''; RequiresRestart = $false},
     
     #Lumion Student Latest Version
-    @{Name = "Lumion"; Loc = "\\ucsarch\apps`$\Lumion\Lumion.lnk"; Para = "--silent --silentautoexit"; ExePath = 'C:\Program Files\Lumion *\Lumion.exe'; RequiresRestart = $false},
+    @{Name = "Lumion"; Loc = "\\ucsarch\apps`$\Lumion\Lumion.lnk"; Para = "--silent --silentautoexit"; ExePath = '$env:ProgramFiles\Lumion *\Lumion.exe'; RequiresRestart = $false},
     
     #Lumion Plugin for Revit Latest Version
     @{Name = "Lumion Plugin for Revit 2027"; Loc = "\\ucsarch\apps`$\Lumion\Revit_LiveSync_Plugin_Installation.bat"; Para = ""; ExePath = ''; RequiresRestart = $false}
 )
 $global:Pprograms = @(
     @{Name = "Prusa Software"; Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe"; Para = ""; RequiresRestart = $false},
-    @{Name = "Steam"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\Steam\Steam-Install.bat"; Para = ""; ExePath = ""; RequiresRestart = $false},
-    @{Name = ""; Loc = ""; Para = ""; ExePath = ""; RequiresRestart = $false},
-    @{Name = ""; Loc = ""; Para = ""; ExePath = ""; RequiresRestart = $false},
+    #@{Name = "Steam"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\Steam\Steam-Install.bat"; Para = ""; ExePath = ''; RequiresRestart = $false},
+    @{Name = "ViveConsole"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\VivePro2Setup.exe"; Para = ""; ExePath = '${env:ProgramFiles(x86)}\Steam\steamapps\common\VIVEDriver\App\ViveConsole\ViveConsole.exe'; RequiresRestart = $false},
+    @{Name = "EpicGames"; Loc = "\\ucsarch\apps`$\Twinmotion\Epic Games Launcher_1.3.210.0_Machine_X64_wix_en-US.msi"; Para = "/qn"; ExePath = "$env:ProgramFiles\Epic Games\Launcher\*\*\*\EpicGames*.exe"; RequiresRestart = $false},
 )
 
 $global:Wprograms = @(
@@ -217,6 +217,10 @@ class AppInstallation {
                 }
                 Remove-Job $job -Force -Verbose
                 $process = [pscustomobject]@{ExitCode = $exitCode}
+            }
+            elseif ($loc -like "*.msi") {
+                $this.Logs("Running MSI installer for $name.")
+                $process = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i `"$loc`" $para" -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
             }
             <#elseif ($name -eq "Revit" -or $name -eq "Acad") {
                 $this.Logs("Running Autodesk installer with elevated privileges and no wait command.")
