@@ -151,11 +151,11 @@ class AppInstallation {
         try {
             if ($name -eq "Nvidia App") {
                 $this.Logs("Running Nvidia App installer with elevated privileges.")
-                $process = Start-Process -FilePath $loc -ArgumentList $para -Wait -PassThru -ErrorAction Stop
+                $process = Start-Process -FilePath $loc -ArgumentList $para -Wait -PassThru -Verbose -ErrorAction Stop
             }
             elseif ($loc -like "*.bat") {
                 $this.Logs("Running batch installer for $name.")
-                $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$loc`"" -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
+                $process = Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"$loc`"" -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
             }
             elseif ($name -eq "Revit" -or $name -eq "Acad") {
                 $this.Logs("Running Autodesk installer for $name with elevated privileges and wait command.")
@@ -169,7 +169,7 @@ class AppInstallation {
                 if ($stray) {throw "Autodesk installer already running (PID $($stray.ProcessId -join ', ')). Not starting a second one."}
                 $launchTime = Get-Date
                 $launchParams = @{FilePath = $loc; ArgumentList = $para; WorkingDirectory = (Split-Path -Path $loc -Parent)}
-                $job = Start-Job -ScriptBlock {param($p) Start-Process @p -Wait -PassThru} -ArgumentList $launchParams
+                $job = Start-Job -ScriptBlock {param($p) Start-Process @p -Wait -Verbose -PassThru} -ArgumentList $launchParams
                 $active = $null
                 $quiet = 0
                 $deadline = (Get-Date).AddMinutes($timeamount)
@@ -216,7 +216,7 @@ class AppInstallation {
             }#>
             else {
                 $this.Logs("Running installer for $name.")
-                $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
+                $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
             }
             # $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
             if ($process.ExitCode -eq 3010) {
@@ -268,14 +268,14 @@ class AppInstallation {
     }
 
     # Progress Bar
-    [void]ProgressBar([string]$activity) {
+    <#[void]ProgressBar([string]$activity) {
         $start = (Get-Date)
         $lastLog = $start
         Write-Progress -Activity "Installing $activty" `
         -PercentComplete ([math]::Min(100, 100 * ((Get-Date) - $start).TotalSeconds / ($this.timeamount * 60)))
 
         Write-Progress -Activity "Installing $activity" -Completed
-    }
+    }#>
 }
 
 class WingetInstallation {
