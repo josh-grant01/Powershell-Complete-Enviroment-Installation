@@ -26,17 +26,45 @@ if (-not $IsAdmin) {
 # --- End self-elevation block ---
 
 $global:Nprograms = @(
-    @{Name = "Nvidia App"; Loc = "\\ucsarch\apps`$\Drivers\InsNVApp.bat"; Para = "-Verbose -Edition Enterprise -Force"; ExePath = ''; RequiresRestart = $false},
-    @{Name = "Nvidia Driver"; Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk"; Para = "-n -passive -nosplash -nofinish -noeula -clean"; ExePath = ''; RequiresRestart = $false},
-    
-    #Adobe CC Latest Version Full Package
-    @{Name = "Creative Cloud"; Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk"; Para = "/c"; ExePath = '$env:ProgramFiles\Adobe\Adobe Creative Cloud\ACC\Creative Cloud.exe'; RequiresRestart = $false},
-    
-    # ========================================================== Autodesk Latest Version Full Package ===================================================================
-    @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; ExePath = '$env:ProgramFiles\Autodesk\Revit *\Revit.exe'; RequiresRestart = $false},
-    
-    #SketchUp Full Latest Version
-    @{Name = "SketchUp"; Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk"; Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer"; ExePath = '$env:ProgramFiles\SketchUp\SketchUp *\SketchUp\SketchUp.exe'; RequiresRestart = $false},
+    #===========================   Nvidia Latest Version Stuff   ============================
+    @{Name = "Nvidia App";
+        ExeName = "nvidia app.exe";
+        Loc = "\\ucsarch\apps`$\Drivers\InsNVApp.bat";
+        Para = "-Verbose -Edition Enterprise -Force";
+        ExePath = 'C:\Program Files\NVIDIA Corporation\NVIDIA App\CEF\NVIDIA App.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $true},
+    @{Name = "Nvidia Driver";
+        ExeName = "nvdisplay.container.exe";
+        Loc = "\\ucsarch\apps`$\Drivers\NVDriver.lnk";
+        Para = "-n -passive -nosplash -nofinish -noeula -clean";
+        ExePath = '';
+        RequiresRestart = $false;
+        AlwaysInstall = $true},
+    #==========================   Adobe CC Latest Version Full Package   =========================================
+    @{Name = "Creative Cloud Suite";
+        ExeName = "Creative Cloud.exe";
+        Loc = "\\ucsarch\apps`$\Adobe\Install2.cmd.lnk";
+        Para = "/c";
+        ExePath = '$env:ProgramFiles\Adobe\Adobe Creative Cloud\ACC\Creative Cloud.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $false},
+    # =========================   Autodesk Latest Version Full Package   ==========================================
+    @{Name = "Autodesk Suite";
+        ExeName = "acad.exe";
+        Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk";
+        Para = "--offline_mode -q -o -W";
+        ExePath = '$env:ProgramFiles\Autodesk\Revit *\Revit.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $false},
+    #==========================   SketchUp Full Latest Version   ================================
+    @{Name = "SketchUp";
+        ExeName = "SketchUp*.exe";
+        Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk";
+        Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer";
+        ExePath = '$env:ProgramFiles\SketchUp\SketchUp *\SketchUp\SketchUp.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $false},
     @{Name = "SketchUp License"; Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat"; Para = ""; ExePath = ''; RequiresRestart = $false},
     
     #Lumion Student Latest Version
