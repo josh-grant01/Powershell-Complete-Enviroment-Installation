@@ -25,6 +25,10 @@ if (-not $IsAdmin) {
 }
 # --- End self-elevation block ---
 
+$Global:WinParax64 = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"
+$Global:WinParax86 = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"
+$Global:WinPara = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"
+
 $global:Nprograms = @(
     #===========================   Nvidia Latest Version Stuff   ============================
     @{Name = "Nvidia App";
@@ -65,13 +69,29 @@ $global:Nprograms = @(
         ExePath = '$env:ProgramFiles\SketchUp\SketchUp *\SketchUp\SketchUp.exe';
         RequiresRestart = $false;
         AlwaysInstall = $false},
-    @{Name = "SketchUp License"; Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat"; Para = ""; ExePath = ''; RequiresRestart = $false},
-    
-    #Lumion Student Latest Version
-    @{Name = "Lumion"; Loc = "\\ucsarch\apps`$\Lumion\Lumion.lnk"; Para = "--silent --silentautoexit"; ExePath = '$env:ProgramFiles\Lumion *\Lumion.exe'; RequiresRestart = $false},
-    
-    #Lumion Plugin for Revit Latest Version
-    @{Name = "Lumion Plugin for Revit 2027"; Loc = "\\ucsarch\apps`$\Lumion\Revit_LiveSync_Plugin_Installation.bat"; Para = ""; ExePath = ''; RequiresRestart = $false}
+    @{Name = "SketchUp License File";
+        ExeName = "SketchUp License";
+        Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat";
+        Para = "";
+        ExePath = '$env:ProgramData\SketchUp\SketchUp*\activation_info.txt';
+        RequiresRestart = $false;
+        AlwaysInstall = $true},
+    #==========================   Lumion Student Latest Version   ================================
+    @{Name = "Lumion Student";
+        ExeName = "Lumion.exe";
+        Loc = "\\ucsarch\apps`$\Lumion\Lumion.lnk";
+        Para = "--silent --silentautoexit";
+        ExePath = '$env:ProgramFiles\Lumion *\Lumion.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $false},
+    #==========================   Lumion Plugin for Revit Latest Version   =============================
+    @{Name = "Lumion Plugin for Revit 2027";
+        ExeName = "";
+        Loc = "\\ucsarch\apps`$\Lumion\Revit_LiveSync_Plugin_Installation.bat";
+        Para = "";
+        ExePath = '';
+        RequiresRestart = $false;
+        AlwaysInstall = $true}
 )
 $global:Pprograms = @(
     @{Name = "Prusa Software"; Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe"; Para = ""; RequiresRestart = $false},
@@ -81,71 +101,74 @@ $global:Pprograms = @(
 )
 
 $global:Wprograms = @(
-    @{ID = "Microsoft.Edge"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Google.Chrome"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Mozilla.Firefox"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Parallels.Parallels"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.OneDrive"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Notepad++.Notepad++"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Zoom.Zoom"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Zoom.ZoomOutlookPlugin"; Para = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Zoom.ZoomSkypeForBusinessPlugin"; Para = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Zoom.ZoomRemoteControl"; Para = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Zoom.ZoomRooms"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.Teams"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Google.EarthPro"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "VideoLAN.VLC"; Para = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.Framework.DeveloperPack_4"; Para = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.Framework.Runtime"; Para = "--scope machine -s winget -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.AspNetCore.Preview"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.AspNetCore.8"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.AspNetCore.8"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.AspNetCore.9"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.AspNetCore.9"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.AspNetCore.10"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.AspNetCore.10"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.DesktopRuntime.Preview"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.DesktopRuntime.8"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.DesktopRuntime.8"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.DesktopRuntime.9"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.DesktopRuntime.9"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.DesktopRuntime.10"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.DotNet.DesktopRuntime.10"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2010.x64"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2010.x86"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2012.x64"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2012.x86"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2013.x64"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2013.x86"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2015+.x64"; Para = "--scope machine -s winget -a x64 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "Microsoft.VCRedist.2015+.x86"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"},
-    @{ID = "7zip.7zip"; Para = "--scope machine -s winget -a x86 -h --accept-package-agreements --accept-source-agreements --force --verbose --disable-interactivity"}
+    @{ID = "Microsoft.Edge"; Para = $WinParax64},
+    @{ID = "Google.Chrome"; Para = $WinParax64},
+    @{ID = "Mozilla.Firefox"; Para = $WinParax64},
+    @{ID = "Parallels.Parallels"; Para = $WinParax64},
+    @{ID = "Microsoft.OneDrive"; Para = $WinParax64},
+    @{ID = "Notepad++.Notepad++"; Para = $WinParax64},
+    @{ID = "Zoom.Zoom"; Para = $WinParax64},
+    @{ID = "Zoom.ZoomOutlookPlugin"; Para = $WinPara},
+    @{ID = "Zoom.ZoomSkypeForBusinessPlugin"; Para = $WinPara},
+    @{ID = "Zoom.ZoomRemoteControl"; Para = $WinPara},
+    @{ID = "Zoom.ZoomRooms"; Para = $WinParax64},
+    @{ID = "Microsoft.Teams"; Para = $WinParax64},
+    @{ID = "Google.EarthPro"; Para = $WinParax64},
+    @{ID = "VideoLAN.VLC"; Para = $WinPara},
+    @{ID = "Microsoft.DotNet.Framework.DeveloperPack_4"; Para = $WinPara},
+    @{ID = "Microsoft.DotNet.Framework.Runtime"; Para = $WinPara},
+    @{ID = "Microsoft.DotNet.AspNetCore.Preview"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.AspNetCore.8"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.AspNetCore.8"; Para = $WinParax86},
+    @{ID = "Microsoft.DotNet.AspNetCore.9"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.AspNetCore.9"; Para = $WinParax86},
+    @{ID = "Microsoft.DotNet.AspNetCore.10"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.AspNetCore.10"; Para = $WinParax86},
+    @{ID = "Microsoft.DotNet.DesktopRuntime.Preview"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.DesktopRuntime.8"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.DesktopRuntime.8"; Para = $WinParax86},
+    @{ID = "Microsoft.DotNet.DesktopRuntime.9"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.DesktopRuntime.9"; Para = $WinParax86},
+    @{ID = "Microsoft.DotNet.DesktopRuntime.10"; Para = $WinParax64},
+    @{ID = "Microsoft.DotNet.DesktopRuntime.10"; Para = $WinParax86},
+    @{ID = "Microsoft.VCRedist.2010.x64"; Para = $WinParax64},
+    @{ID = "Microsoft.VCRedist.2010.x86"; Para = $WinParax86},
+    @{ID = "Microsoft.VCRedist.2012.x64"; Para = $WinParax64},
+    @{ID = "Microsoft.VCRedist.2012.x86"; Para = $WinParax86},
+    @{ID = "Microsoft.VCRedist.2013.x64"; Para = $WinParax64},
+    @{ID = "Microsoft.VCRedist.2013.x86"; Para = $WinParax86},
+    @{ID = "Microsoft.VCRedist.2015+.x64"; Para = $WinParax64},
+    @{ID = "Microsoft.VCRedist.2015+.x86"; Para = $WinParax86},
+    @{ID = "7zip.7zip"; Para = $WinParax86}
 )
 
 class AppInstallation {
 
-    [string]$AppName
-    [string]$InstallerPath
-    [string]$InstallerArgs
-    [string]$InstallerExe
+    [string]$AN
+    [string]$EFN
+    [string]$IP
+    [string]$IA
+    [string]$IE
     [bool]$RequiresRestart = $false
     [bool]$WasFreshInstall = $false
+    [bool]$AlwaysInstallApp = $false
 
     # Constructor
-    AppInstallation($AppName,$InstallerPath,$InstallerArgs,$InstallerExe) {
-        $this.AppName = $AppName
-        $this.InstallerPath = $InstallerPath
-        $this.InstallerArgs = $InstallerArgs
-        $this.InstallerExe = $InstallerExe
+    AppInstallation($AppName,$ExeFullName,$InstallerPath,$InstallerArgs,$InstallerExe) {
+        $this.AN = $AppName
+        $this.EFN = $ExeFullName
+        $this.IP = $InstallerPath
+        $this.IA = $InstallerArgs
+        $this.IE = $InstallerExe
     }
 
     # Checker
     [void]Checker() {
-        $this.Logs("App Checker started for $($this.AppName)")
-        Write-Host "Checking for previous installations of $($this.AppName):"
-        $prog64checker = [bool](Get-ChildItem -Path $env:ProgramFiles -Filter "*$($this.AppName)*" -Recurse -Directory -ErrorAction SilentlyContinue)
-        $prog86checker = [bool](Get-ChildItem -Path ${env:ProgramFiles(x86)} -Filter "*$($this.AppName)*" -Recurse -Directory -ErrorAction SilentlyContinue)
-        $progdatachecker = [bool](Get-ChildItem -Path $env:ProgramData -Filter "*$($this.AppName)*" -Recurse -Directory -ErrorAction SilentlyContinue)
+        $this.Logs("App Checker started for $($this.AN)")
+        Write-Host "Checking for previous installations of $($this.AN):"
+        $prog64checker = [bool](Get-ChildItem -Path $env:ProgramFiles -Filter "*$($this.AN)*" -Recurse -Directory -ErrorAction SilentlyContinue)
+        $prog86checker = [bool](Get-ChildItem -Path ${env:ProgramFiles(x86)} -Filter "*$($this.AN)*" -Recurse -Directory -ErrorAction SilentlyContinue)
+        $progdatachecker = [bool](Get-ChildItem -Path $env:ProgramData -Filter "*$($this.AN)*" -Recurse -Directory -ErrorAction SilentlyContinue)
         $this.Logs("Results - Program Files check = $prog64checker, Program Files (x86) check = $prog86checker, Program Data check = $progdatachecker")
 
         if ($prog64checker -or $prog86checker) {
@@ -155,22 +178,22 @@ class AppInstallation {
             }
             else {
                 $this.Logs("Matching folder found but no matching executable - treating as not installed.")
-                $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs, $this.InstallerExe)
+                $this.Installer($this.AN, $this.EFN, $this.IP, $this.IA, $this.IE)
             }
         }
         elseif (-not $prog64checker -and -not $prog86checker -and -not $progdatachecker) {
-            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs, $this.InstallerExe)
+            $this.Installer($this.AN, $this.EFN, $this.IP, $this.IA, $this.IE)
         }
         else {
             $progdataPath = Join-Path $env:ProgramData $this.AppName
             Write-Host "Found existing data for $($this.AppName) in ProgramData:"
-            $this.Installer($this.AppName, $this.InstallerPath, $this.InstallerArgs, $this.InstallerExe)
+            $this.Installer($this.AN, $this.EFN, $this.IP, $this.IA, $this.IE)
         }
     }
 
     # Verifier
     [bool]Verifier() {
-        $exeMatch = Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter "$($this.AppName)*.exe" -Recurse -File -ErrorAction SilentlyContinue
+        $exeMatch = Get-ChildItem -Path $env:ProgramFiles, ${env:ProgramFiles(x86)} -Filter "$($this.EFN)" -Recurse -File -ErrorAction SilentlyContinue
         return [bool]$exeMatch
     }
 
@@ -261,12 +284,12 @@ class AppInstallation {
                 $this.Logs("Running installer for $name.")
                 $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
             }
-            if ($LASTEXITCODE -eq 432545886) {
+            if ($EXITCODE -eq 432545886) {
                 $this.Logs("No NVIDIA Graphics Card found (exit code $($process.ExitCode))")
                 Write-Host "No NVIDIA Graphics Card found (exit code $($process.ExitCode)). $name cannot be installed on this machine.  Please insert a NVIDIA Graphics card and try again or install on machine with NVIDIA Graphics Card."
                 $this.ReturnResult('CannotInstall')
             }
-            elseif ($LASTEXITCODE -eq 43279562) {
+            elseif ($EXITCODE -eq 43279562) {
                 $this.Logs("Installed Graphics card is not a NVIDIA A5000. The $name cannot be installed.")
                 Write-Host "Installed Graphics card is not a NVIDIA A5000. The $name cannot be installed."
                 $this.ReturnResult('CannotInstall')
