@@ -1,8 +1,9 @@
-﻿<# .DOCUMENTATION This script is to check and install the Arch/Intd services and applications from a scratch stick install and after joining the STUDENTI domain
+﻿<# .DOCUMENTATION This script is to check and install the Arch/Intd services and
+    applications from a scratch stick install and after joining the STUDENTI domain
 
     Made by: Josh Grant
-    Created on: 08/30/26
-    Modified on: 11/28/26
+    Created on:  2026.08.30
+    Modified on: 2026.11.30
 
     Architecture x64
     OS: Windows 11 26H2
@@ -33,7 +34,6 @@ $global:Nprograms = @(
     
     # ========================================================== Autodesk Latest Version Full Package ===================================================================
     @{Name = "Acad"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode -q -o -W"; ExePath = '$env:ProgramFiles\Autodesk\Revit *\Revit.exe'; RequiresRestart = $false},
-    #@{Name = "Revit"; Loc = "\\ucsarch\apps`$\Autodesk\Install 2027_Everything - Silent.bat.lnk"; Para = "--offline_mode --ui_mode basic -o -W"; RequiresRestart = $false},
     
     #SketchUp Full Latest Version
     @{Name = "SketchUp"; Loc = "\\ucsarch\apps`$\Sketchup\SketchUp.lnk"; Para = "/silent,/FEATURES=fr,de,es,it,ja,scan_essentials,revit_importer"; ExePath = '$env:ProgramFiles\SketchUp\SketchUp *\SketchUp\SketchUp.exe'; RequiresRestart = $false},
@@ -49,7 +49,7 @@ $global:Pprograms = @(
     @{Name = "Prusa Software"; Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe"; Para = ""; RequiresRestart = $false},
     #@{Name = "Steam"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\Steam\Steam-Install.bat"; Para = ""; ExePath = ''; RequiresRestart = $false},
     @{Name = "ViveConsole"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\VivePro2Setup.exe"; Para = ""; ExePath = '${env:ProgramFiles(x86)}\Steam\steamapps\common\VIVEDriver\App\ViveConsole\ViveConsole.exe'; RequiresRestart = $false},
-    @{Name = "EpicGames"; Loc = "\\ucsarch\apps`$\Twinmotion\Epic Games Launcher_1.3.210.0_Machine_X64_wix_en-US.msi"; Para = "/qn"; ExePath = "$env:ProgramFiles\Epic Games\Launcher\*\*\*\EpicGames*.exe"; RequiresRestart = $false},
+    @{Name = "EpicGames"; Loc = "\\ucsarch\apps`$\Twinmotion\Epic Games Launcher_1.3.210.0_Machine_X64_wix_en-US.msi"; Para = "/qn"; ExePath = "$env:ProgramFiles\Epic Games\Launcher\*\*\*\EpicGames*.exe"; RequiresRestart = $false}
 )
 
 $global:Wprograms = @(
@@ -148,10 +148,11 @@ class AppInstallation {
 
     # Installer
     [void]Installer([string]$name, [string]$loc, [string]$para, [string]$expectedExe) {
-        $timeamount = 120
+        $timeamount = 240
         $exitCode = 0
         $this.Logs("Installer started for $name ($loc $para)")
         $verified = $this.Verifier()
+        $process = $null
 
         try {
             if ($name -eq "Nvidia App") {
@@ -160,14 +161,20 @@ class AppInstallation {
             }
             elseif ($name -eq "Nvidia Driver") {
                 $gpu = Get-WmiObject Win32_VideoController | Where-Object {$_.Name -like 'NVIDIA *'}
-                $result = $gpu.Name.Substring('NVIDIA 'Length)
-                if ($result -like 'RTX A5000') {
+                if ($gpu -like 'NVIDIA') {
+                    $result = $gpu.Name.Substring('NVIDIA '.Length)
+                    if ($result -like 'RTX A5000') {
                     $this.Logs("Running installer for $name.")
                     $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
-                }
-                else {
-                    $this.Logs("This GPU Model is not an A5000.  Exiting installer with error code 0.")
-                    Write-Host "Machine does not have an A5000 GPU.  Exiting installer.  Starting next installer."
+                    } else {
+                        $this.Logs("This GPU Model is not an A5000 card.  Exiting installer with error code 43279562.")
+                        Write-Host "Machine does not have an A5000 GPU.  Exiting installer.  Starting next installer."
+                        $LASTEXITCODE = 43279562
+                    }
+                } else {
+                    $this.Logs("This is not a NVIDIA Graphics Card.  Exiting installer with error code 432545886.")
+                    Write-Host "Machine does not have a NVIDIA GPU.  Exiting installer.  Starting next installer."
+                    $LASTEXITCODE = 432545886
                 }
             }
             elseif ($loc -like "*.bat") {
@@ -222,37 +229,33 @@ class AppInstallation {
                 $this.Logs("Running MSI installer for $name.")
                 $process = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i `"$loc`" $para" -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
             }
-            <#elseif ($name -eq "Revit" -or $name -eq "Acad") {
-                $this.Logs("Running Autodesk installer with elevated privileges and no wait command.")
-		        $process = Start-Process -FilePath $loc -ArgumentList $para -PassThru
-		        $timeout = (Get-Date).AddMinutes($this.timeamount)
-                $total = 7200
-                if ((Get-Date) -lt $timeout) {
-                    $this.Logs("Pausing for $($this.timeamount) to let installer finish.")
-                    Start-Sleep -Seconds ($total)
-                }
-                else {
-                    throw "Installer did not finish in the amount of time given."
-                }
-            }#>
             else {
                 $this.Logs("Running installer for $name.")
                 $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
             }
-            # $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -ErrorAction Stop
-            if ($process.ExitCode -eq 3010) {
+            if ($LASTEXITCODE -eq 432545886) {
+                $this.Logs("No NVIDIA Graphics Card found (exit code $($process.ExitCode))")
+                Write-Host "No NVIDIA Graphics Card found (exit code $($process.ExitCode)). $name cannot be installed on this machine.  Please insert a NVIDIA Graphics card and try again or install on machine with NVIDIA Graphics Card."
+                $this.ReturnResult('CannotInstall')
+            }
+            elseif ($LASTEXITCODE -eq 43279562) {
+                $this.Logs("Installed Graphics card is not a NVIDIA A5000. The $name cannot be installed.")
+                Write-Host "Installed Graphics card is not a NVIDIA A5000. The $name cannot be installed."
+                $this.ReturnResult('CannotInstall')
+            }
+            elseif ($process.ExitCode -eq 3010) {
                 $this.Logs("$name installed successfully (exit code 3010 - restart required).")
                 Write-Host "App: $name installed successfully.  Restart required to continue script."
                 $this.RequiresRestart = $true
+                $this.ReturnResult('InstallSuccess')
             }
             elseif ($process.ExitCode -ne 0) {
                 throw "Installer exited with code $($process.ExitCode)"
             }
             else {
                 $this.Logs("$name installed successfully (exit code 0).")
+                $this.ReturnResult('InstallSuccess')
             }
-            #$this.Los("$name installed successfully (exit code 0).")
-            $this.ReturnResult('InstallSuccess')
         }
         catch {
             Write-Progress -Activity "Installing $name" -Completed
@@ -279,6 +282,7 @@ class AppInstallation {
             'AlreadyInstalled' {"$($this.AppName) is already installed and verified."}
             'InstallSuccess' {"$($this.AppName) was installed successfully."}
             'InstallFailed' {"$($this.AppName) installation failed."}
+            'CannotInstall' {"$($this.AppName) cannot be installed on this machine."}
             default {"$($this.AppName): unrecognized status '$status'."}
         }
         if ($status -eq 'InstallSuccess') {
@@ -431,9 +435,10 @@ class WingetInstallQueue {
             }
         }
         Write-Host ""
-        Write-Host "======================================================="
-        Write-Host "======  All Winget apps installed successfully!  ======"
-        Write-Host "======================================================="
+        Write-Host "============================================================="
+        Write-Host "=========  All Winget apps installed successfully!  ========="
+        Write-Host "============================================================="
+        Write-Host ""
     }
 }
 
@@ -527,8 +532,8 @@ else {
     throw
 }
 
-[string]CompName = (Get-WmiObject -Class Win32_ComputerSystem).Name
-if (compName -like 'LTB305C*') {
+[string]$CompName = (Get-WmiObject -Class Win32_ComputerSystem).Name
+if ($CompName -like 'LTB305C*') {
     $queue3 = [AppInstallQueue]::new($Pprograms, $PSCommandPath)
     $queue3.Run()
 }
