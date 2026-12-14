@@ -3,7 +3,7 @@
 
     Made by: Josh Grant
     Created on:  2026.08.30
-    Modified on: 2026.11.30
+    Modified on: 2026.12.14
 
     Architecture x64
     OS: Windows 11 26H2
@@ -70,7 +70,7 @@ $global:Nprograms = @(
         RequiresRestart = $false;
         AlwaysInstall = $false},
     @{Name = "SketchUp License File";
-        ExeName = "SketchUp License";
+        ExeName = "activation_info.txt";
         Loc = "\\ucsarch\apps`$\Sketchup\Install_License.bat";
         Para = "";
         ExePath = '$env:ProgramData\SketchUp\SketchUp*\activation_info.txt';
@@ -94,10 +94,33 @@ $global:Nprograms = @(
         AlwaysInstall = $true}
 )
 $global:Pprograms = @(
-    @{Name = "Prusa Software"; Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe"; Para = ""; RequiresRestart = $false},
-    #@{Name = "Steam"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\Steam\Steam-Install.bat"; Para = ""; ExePath = ''; RequiresRestart = $false},
-    @{Name = "ViveConsole"; Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\VivePro2Setup.exe"; Para = ""; ExePath = '${env:ProgramFiles(x86)}\Steam\steamapps\common\VIVEDriver\App\ViveConsole\ViveConsole.exe'; RequiresRestart = $false},
-    @{Name = "EpicGames"; Loc = "\\ucsarch\apps`$\Twinmotion\Epic Games Launcher_1.3.210.0_Machine_X64_wix_en-US.msi"; Para = "/qn"; ExePath = "$env:ProgramFiles\Epic Games\Launcher\*\*\*\EpicGames*.exe"; RequiresRestart = $false}
+    @{Name = "Prusa Software";
+        ExeName = "prusa-slicer.exe";
+        Loc = "\\ucsarch\apps$\3DPrint\Prusa\PrusaSlicer-2.9.6-setup.exe";
+        Para = "/verysilent /norestart";
+        ExePath = '$env:ProgramFiles\Prusa3D\PrusaSlicer\prusa-slicer.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $false},
+    @{Name = "Steam";
+        ExeName = "steam.exe";
+        Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\Steam\Steam-Install.bat";
+        Para = "";
+        ExePath = '${env:ProgramFiles(x86)}\Steam\Steam.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $false},
+    @{Name = "ViveConsole";
+        ExeName = "";
+        Loc = "\\ucsarch\apps`$\VR_VivePro2 Software\VivePro2Setup.exe";
+        Para = "";
+        ExePath = '${env:ProgramFiles(x86)}\Steam\steamapps\common\VIVEDriver\App\ViveConsole\ViveConsole.exe';
+        RequiresRestart = $false;
+        AlwaysInstall = $false},
+    @{Name = "EpicGames";
+        Loc = "\\ucsarch\apps`$\Twinmotion\Epic Games Launcher_1.3.210.0_Machine_X64_wix_en-US.msi";
+        Para = "/qn";
+        ExePath = "$env:ProgramFiles\Epic Games\Launcher\*\*\*\EpicGames*.exe"; 
+        RequiresRestart = $false;
+        AlwaysInstall = $false}
 )
 
 $global:Wprograms = @(
@@ -192,7 +215,7 @@ class AppInstallation {
             $this.Installer($this.AN, $this.EFN, $this.IP, $this.IA, $this.IE)
         }
         else {
-            $progdataPath = Join-Path $env:ProgramData $this.AppName
+            $progdataPath = Join-Path $env:ProgramData $this.AN
             Write-Host "Found existing data for $($this.AN) in ProgramData:"
             $this.Installer($this.AN, $this.EFN, $this.IP, $this.IA, $this.IE)
         }
@@ -205,7 +228,7 @@ class AppInstallation {
     }
 
     # Installer
-    [void]Installer([string]$name, [string]$loc, [string]$para, [string]$expectedExe) {
+    [void]Installer([string]$name, [string]$exe, [string]$loc, [string]$para, [string]$expectedExe) {
         $timeamount = 240
         $exitCode = 0
         $this.Logs("Installer started for $name ($loc $para)")
@@ -218,12 +241,11 @@ class AppInstallation {
                 $process = Start-Process -FilePath $loc -ArgumentList $para -Wait -PassThru -Verbose -ErrorAction Stop
             }
             elseif ($name -eq "Nvidia Driver") {
-                $gpu = Get-WmiObject Win32_VideoController | Where-Object {$_.Name -like 'NVIDIA *'}
-                if ($gpu -like 'NVIDIA') {
-                    $result = $gpu.Name.Substring('NVIDIA '.Length)
-                    if ($result -like 'RTX A5000') {
-                    $this.Logs("Running installer for $name.")
-                    $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
+                $gpu = (Get-Wmiobject -Class Win32_VideoController).Name -ilike "NVIDIA*"
+                if ($gpu -like 'NVIDIA*') {
+                    if ($gpu -like '*RTX A5000*') {
+                        $this.Logs("Running installer for $name.")
+                        $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
                     } else {
                         $this.Logs("This GPU Model is not an A5000 card.  Exiting installer with error code 43279562.")
                         Write-Host "Machine does not have an A5000 GPU.  Exiting installer.  Starting next installer."
@@ -308,7 +330,7 @@ class AppInstallation {
                 $this.ReturnResult('InstallSuccess')
             }
             elseif ($process.ExitCode -ne 0) {
-                throw "Installer exited with code $($process.ExitCode)"
+                throw "Installer exited with code $($process.ExitCode)" | pause
             }
             else {
                 $this.Logs("$name installed successfully (exit code 0).")
@@ -319,13 +341,14 @@ class AppInstallation {
             Write-Progress -Activity "Installing $name" -Completed
             $this.Logs("ERROR installing $name : $($_.Exception.Message)")
             $this.ReturnResult('InstallFailed')
+            pause
             throw
         }
     }
 
     # Logs
     [void]Logs([string]$message) {
-        $logDir = Join-Path $env:ProgramData "Logs\$($this.AppName)"
+        $logDir = Join-Path $env:ProgramData "Logs\$($this.AN)"
         if (-not (Test-Path $logDir)) {
             New-Item -Path $logDir -ItemType Directory -Force | Out-Null
         }
@@ -337,11 +360,11 @@ class AppInstallation {
     # Return Result
     [void]ReturnResult([string]$status) {
         $message = switch ($status) {
-            'AlreadyInstalled' {"$($this.AppName) is already installed and verified."}
-            'InstallSuccess' {"$($this.AppName) was installed successfully."}
-            'InstallFailed' {"$($this.AppName) installation failed."}
-            'CannotInstall' {"$($this.AppName) cannot be installed on this machine."}
-            default {"$($this.AppName): unrecognized status '$status'."}
+            'AlreadyInstalled' {"$($this.AN) is already installed and verified."}
+            'InstallSuccess' {"$($this.AN) was installed successfully."}
+            'InstallFailed' {"$($this.AN) installation failed."}
+            'CannotInstall' {"$($this.AN) cannot be installed on this machine."}
+            default {"$($this.AN): unrecognized status '$status'."}
         }
         if ($status -eq 'InstallSuccess') {
             $this.WasFreshInstall = $true
@@ -489,6 +512,7 @@ class WingetInstallQueue {
             }
             catch {
                 Write-Host "Queue stopped - $($app.AppId) failed: $($_.Exception.Message)"
+                pause
                 throw
             }
         }
@@ -514,7 +538,7 @@ class AppInstallQueue {
         $this.Apps = [System.Collections.Generic.List[AppInstallation]]::new()
 
         foreach ($def in $appDefinitions) {
-            $app = [AppInstallation]::new($def.Name, $def.Loc, $def.Para, $def.ExePath)
+            $app = [AppInstallation]::new($def.Name, $def.Exe, $def.Loc, $def.Para, $def.ExePath)
             if ($def.ContainsKey('RequiresRestart')) {
                 $app.RequiresRestart = [bool]$def.RequiresRestart
             }
@@ -533,6 +557,7 @@ class AppInstallQueue {
             catch {
                 Write-Host "Queue stopped - $($app.AppName) failed: $($_.Exception.Message)"
                 $this.RemoveResumeTask()
+                pause
                 throw
             }
             if ($app.RequiresRestart -and $app.WasFreshInstall) {
@@ -546,6 +571,7 @@ class AppInstallQueue {
         Write-Host "================================================================="
         Write-Host "========  All apps in the queue completed successfully!  ========"
         Write-Host "================================================================="
+        Write-Host ""
         pause
     }
 
@@ -566,10 +592,6 @@ class AppInstallQueue {
 
 }
 
-# Checks to see if a NVIDIA GPU is installed and if so what kind it is
-$gpu = Get-WmiObject Win32_VideoController | Where-Object {$_.Name -like 'NVIDIA *'}
-
-
 # Does the intial check to see if computer is added to STUDENTI domain
 [bool]$partOfDomain = (Get-WmiObject -Class Win32_ComputerSystem).PartOfDomain
 if ($partOfDomain) {
@@ -586,15 +608,18 @@ if ($chkdomstat) {
     $queue2.Run()
 }
 else {
-    Write-Host "Please join a SLCC domain first before running this script."
+    Write-Host ""
+    Write-Error "Please join a SLCC domain first before running this script."
+    Write-Host ""
+    pause
     throw
 }
 
 [string]$CompName = (Get-WmiObject -Class Win32_ComputerSystem).Name
-if ($CompName -like 'LTB305C*') {
+if ($CompName -like 'LTB305C01*' -or -like 'LTB305C02*') {
     $queue3 = [AppInstallQueue]::new($Pprograms, $PSCommandPath)
     $queue3.Run()
 }
 else {
-    Write-Verbose "Computer: $CompName does not require Pruse software"
+    Write-Verbose "Computer: $CompName does not require Prusa software"
 }
