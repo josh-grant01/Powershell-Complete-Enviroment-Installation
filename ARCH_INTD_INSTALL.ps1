@@ -616,7 +616,7 @@ else {
 }
 
 [string]$CompName = (Get-WmiObject -Class Win32_ComputerSystem).Name
-if ($CompName -like 'LTB305C01*' -or -like 'LTB305C02*') {
+if (($CompName -like 'LTB305C01*') -or ($CompName-like 'LTB305C02*')) {
     $queue3 = [AppInstallQueue]::new($Pprograms, $PSCommandPath)
     $queue3.Run()
 }
