@@ -12,6 +12,66 @@
 
 #>
 
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+# ---- Build the Windows Form ----
+$f = New-Object System.Windows.Forms.Form
+$f.Text = "Arch/Intd Workstation Setup"
+$f.ClientSize = [System.Drawing.Size]::new(920, 640)
+$f.StartPosition = 'CenterScreen'
+$f.ControlBox = $true
+$f.BackColor = [System.Drawing.Color]::WhiteSmoke
+$Icon = [System.Drawing.Icon]::new("C:\Users\Drago\Documents\icon-JG.ico")
+$f.Icon = $Icon
+$f.ShowIcon = $true
+$f.ShowInTaskbar = $true
+#$f.Topmost = $true
+
+# ---- Add Title Label ----
+$t = New-Object System.Windows.Forms.Label
+$t.Text = "ARCH/INTD Workstation Setup Script"
+$t.Font = [System.Drawing.Font]::new('Segoe UI', 18, [System.Drawing.FontStyle]::Bold)
+$t.ForeColor = [System.Drawing.Color]::Black
+$t.Location = [System.Drawing.Point]::new(24, 24)
+$t.AutoSize = $true
+$f.Controls.Add($t)
+
+# --- Add Welcome Label ----
+$l = New-Object System.Windows.Forms.Label
+$l.Text = 'Welcome to the Arch/Intd Workstation Setup Script!'
+$l.Font = [System.Drawing.Font]::new('Segoe UI', 14, [System.Drawing.FontStyle]::Regular)
+$l.ForeColor = [System.Drawing.Color]::DarkSlateGray
+$l.Location = [System.Drawing.Point]::new(24,80)
+$l.AutoSize = $true
+$f.Controls.Add($l)
+
+# --- Add Cancel Button ----
+$cancelButton = New-Object System.Windows.Forms.Button
+$cancelButton.BackColor = [System.Drawing.Color]::LightGray
+$cancelButton.Text = "Cancel"
+$cancelButton.Width = 90
+$cancelButton.Height = 30
+$cancelButton.Location = New-Object System.Drawing.Point(800,580)
+$cancelButton.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+$f.CancelButton = $cancelButton
+$f.Controls.Add($cancelButton)
+
+$f.ShowDialog()
+[System.Windows.Forms.Application]::DoEvents()
+
+function Get-UiLevels {
+    return @{
+        Ok = @{Tag = '[ OK ]'; TagRole = 'Ok'; TextRole = 'Text'}
+        Info = @{Tag = '[INFO]'; TagRole = 'Info'; TextRole = 'Text'}
+        Step = @{Tag = '[ >> ]'; TagRole = 'Accent'; TextRole = 'Header'}
+        Warn = @{Tag = '[WARN]'; TagRole = 'Warn'; TextRole = 'Warn'}
+        Error = @{Tag = '[FAIL]'; TagRole = 'Error'; TextRole = 'Error'}
+        Muted = @{Tag = ''; TagRole = 'Muted'; TextRole = 'Muted'}
+    }
+}
+
 # --- Start self-elevation check ---
 $IsAdmin = ([Security.Principal.WindowsPrincipal] `
     [Security.Principal.WindowsIdentity]::GetCurrent()
