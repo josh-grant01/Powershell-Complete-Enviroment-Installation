@@ -301,9 +301,9 @@ class AppInstallation {
                 $process = Start-Process -FilePath $loc -ArgumentList $para -Wait -PassThru -Verbose -ErrorAction Stop
             }
             elseif ($name -eq "Nvidia Driver") {
-                $gpu = (Get-Wmiobject -Class Win32_VideoController).Name -ilike "NVIDIA*"
-                if ($gpu -like 'NVIDIA*') {
-                    if ($gpu -like '*RTX A5000*') {
+                $gpu = (Get-Wmiobject -Class Win32_VideoController).Name
+                if ($gpu -ilike 'NVIDIA*') {
+                    if ($gpu -ilike '*RTX A5000*') {
                         $this.Logs("Running installer for $name.")
                         $process = Start-Process -FilePath $loc -ArgumentList $para -WorkingDirectory (Split-Path -Path $loc -Parent) -Wait -PassThru -Verbose -ErrorAction Stop
                     } else {
